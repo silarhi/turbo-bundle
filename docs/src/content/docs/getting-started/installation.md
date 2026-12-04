@@ -7,10 +7,10 @@ sidebar:
 
 The repository ships two packages, released from the same git tag. Install one, the other, or both.
 
-| Package                | Registry                                                         | What it does                                                                                    |
-| ---------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `@silarhi/turbo`       | [npm](https://www.npmjs.com/package/@silarhi/turbo)              | `TurboHandler`: runs your mount/unmount callbacks across every Turbo render, follows redirects. |
-| `silarhi/turbo-bundle` | [Packagist](https://packagist.org/packages/silarhi/turbo-bundle) | Frame-redirect following and the `turbo_frame` Twig filter.                                     |
+| Package                | Registry                                                         | What it does                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@silarhi/turbo`       | [npm](https://www.npmjs.com/package/@silarhi/turbo)              | `TurboHandler`: runs your mount/unmount callbacks across every Turbo render, follows redirects.                                              |
+| `silarhi/turbo-bundle` | [Packagist](https://packagist.org/packages/silarhi/turbo-bundle) | Frame-redirect following, Turbo Stream answers, Twig helpers (`turbo_frame`, streams, Turbo 8 page helpers, request id), PHPUnit assertions. |
 
 ## Requirements
 
@@ -26,11 +26,14 @@ events the handler relies on to unmount a frame and to mount what a stream inser
 
 ### Optional dependencies
 
-| Package                     | Required for                                                    |
-| --------------------------- | --------------------------------------------------------------- |
-| `symfony/framework-bundle`  | Registering `SilarhiTurboBundle` for zero-config service wiring |
-| `twig/twig` (3.8+)          | The Twig filters, functions and Turbo Stream renderer           |
-| `symfony/ux-twig-component` | The optional `Turbo:Stream` component (2.20+ or 3.x)            |
+| Package                     | Required for                                                                                   |
+| --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `symfony/framework-bundle`  | Registering `SilarhiTurboBundle` for zero-config service wiring                                |
+| `twig/twig` (3.8+)          | The Twig filters, functions and Turbo Stream renderer                                          |
+| `symfony/ux-twig-component` | The optional `Turbo:Stream` component (2.20+ or 3.x)                                           |
+| `psr/log`                   | Logging the frame answers without their `<turbo-frame>` in debug (`TurboFrameMissingListener`) |
+| `phpunit/phpunit`           | `TurboAssertionsTrait` in your functional tests                                                |
+| `ext-dom`, `ext-libxml`     | The Turbo Stream and Turbo Frame assertions of `TurboAssertionsTrait`                          |
 
 `symfony/config` and `symfony/dependency-injection` are not installed with the package: only `SilarhiTurboBundle`
 uses them, and a Symfony application already has them through `symfony/framework-bundle`.
@@ -82,8 +85,9 @@ return [
 ];
 ```
 
-`TurboManager` and `TurboFrameListener` are now registered (the listener is tagged `kernel.event_subscriber`
-automatically), plus the `turbo_frame` Twig filter when Twig is installed. Every option has a default: see the
+`TurboManager`, `TurboStreamCollector` and their listeners are now registered (the listeners are tagged
+`kernel.event_subscriber` automatically), plus the Twig extension and `TurboStreamRenderer` when Twig is installed: see
+the [registered services](/reference/configuration/#registered-services). Every option has a default: see the
 [configuration reference](/reference/configuration/) to change them.
 
 ### Without the framework
@@ -91,3 +95,17 @@ automatically), plus the `turbo_frame` Twig filter when Twig is installed. Every
 The bundle class is optional. The services depend on HttpFoundation, HttpKernel and EventDispatcher only, not on the
 dependency injection container, so a project that wires its event dispatcher by hand can instantiate them itself: see
 [Without the framework](/php/without-framework/).
+
+## Using with `symfony/ux-turbo`
+
+The bundle installs next to `symfony/ux-turbo`, which defines some of the same Twig names. Neither package fails on
+the other, and the pages render the same:
+
+- `turbo_refreshes_with()`, `turbo_exempts_page_from_cache()`, `turbo_exempts_page_from_preview()` and
+  `turbo_page_requires_reload()` also exist in `symfony/ux-turbo` 2.24+. Twig keeps the function of the bundle
+  registered last in `config/bundles.php`; both render the same `<meta>` tags.
+- `<twig:Turbo:Stream>` also exists in `symfony/ux-turbo` 2.22+. Both bundles put their components in the `@Turbo`
+  Twig namespace, and the [component of this bundle](/php/turbo-streams/#optional-twig-component) wins, whatever the
+  bundle order. Given the same `action` and attributes, it renders the same `<turbo-stream>`; it also accepts
+  `target`, `targets` and a body.
+- The `<twig:Turbo:Stream:*>` and `<twig:Turbo:Frame>` components of `symfony/ux-turbo` are not affected.
