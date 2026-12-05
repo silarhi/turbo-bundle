@@ -13,6 +13,9 @@ same git tag; since 0.2.1 the npm package version follows that tag.
   a stream (a Turbo form submission, a `data-turbo-stream` link), `TurboStreamRenderer::render()` renders a template or
   one of its blocks with the stream content type, and the `turbo_stream` Twig filter wraps its content in a
   `<turbo-stream>` of any action, the custom ones that `<twig:Turbo:Stream:*>` doesn't cover included.
+- The `turbo_stream()` Twig function renders the same `<turbo-stream>` as the filter, handy for the actions without
+  content. With `symfony/ux-twig-component` 2.20+ and `SilarhiTurboBundle`, the optional `<twig:Turbo:Stream>` component
+  renders it from its `action`, `target` and `targets` props, its other attributes and its body.
 - `TurboStreamCollector` collects Turbo Streams during the request, from any service (`append()`, `replace()`,
   `remove()`, `refresh()`, `action()` for a custom one…), and `TurboStreamListener` appends them to the Turbo Stream
   response of the request, whatever renders it. `createResponse()` answers them alone. Both get the markup of the
@@ -308,7 +311,7 @@ First tagged release. (`@silarhi/turbo@0.1.0` was published to npm ahead of it, 
 - `turbo_frame` Twig filter (registered when Twig is installed) to extend a lean frame template when the request targets
   a matching Turbo Frame.
 
-[Unreleased]: https://github.com/silarhi/turbo-bundle/compare/v0.8.3...HEAD
+[Unreleased]: https://github.com/silarhi/turbo-bundle/compare/v0.12.0...HEAD
 [0.12.0]: https://github.com/silarhi/turbo-bundle/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/silarhi/turbo-bundle/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/silarhi/turbo-bundle/compare/v0.9.0...v0.10.0
