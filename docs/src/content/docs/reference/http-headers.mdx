@@ -5,6 +5,8 @@ sidebar:
     order: 4
 ---
 
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
 The two halves only meet on redirect following, through these headers:
 
 | Header                        | Direction | Set by                                                                                                                                | Read by                                                                                                                                                                                                                                          |
@@ -15,7 +17,7 @@ The two halves only meet on redirect following, through these headers:
 | `Turbo-Frame-Follow-Redirect` | request   | `TurboHandler`, value `1`, for frames with `data-turbo-follow-redirect`                                                               | `TurboManager::followTurboFrameRedirect()`, `TurboFrameListener`                                                                                                                                                                                 |
 | `Turbo-Location`              | response  | `TurboFrameListener`, on a `204` replacing a redirect: the original `Location`                                                        | `TurboHandler`, which calls `onRedirect`                                                                                                                                                                                                         |
 | `Vary: Turbo-Frame`           | response  | `TurboFrameListener`, when the request read `Turbo-Frame` through `TurboManager` (the `turbo_frame` filter, `turbo_frame_request()`…) | shared caches: the frame layout of a URL is not served to a full visit, or the other way round                                                                                                                                                   |
-| `Vary: Accept`                | response  | `TurboFrameListener`, when the request called `acceptsTurboStream()` (or `isTurboRequest()`)                                          | shared caches: the stream answer of a `data-turbo-stream` link is not served to a full visit                                                                                                                                                     |
+| `Vary: Accept`                | response  | <Since version="0.12" /> `TurboFrameListener`, when the request called `acceptsTurboStream()` (or `isTurboRequest()`)                 | shared caches: the stream answer of a `data-turbo-stream` link is not served to a full visit                                                                                                                                                     |
 
 Any backend can drive `TurboHandler` by answering `Turbo-Location`, and any client can use `TurboFrameListener` by
 following it: see [Without `@silarhi/turbo`](/php/frame-redirects/#without-silarhiturbo).

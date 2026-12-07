@@ -10,5 +10,6 @@ export default defineSilarhiDocs({
         { label: 'JavaScript', items: [{ autogenerate: { directory: 'javascript' } }] },
         { label: 'PHP', items: [{ autogenerate: { directory: 'php' } }] },
         { label: 'Reference', items: [{ autogenerate: { directory: 'reference' } }] },
+        { label: 'Upgrading', items: ['upgrading'] },
     ],
 })

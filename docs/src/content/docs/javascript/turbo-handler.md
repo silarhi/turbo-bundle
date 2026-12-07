@@ -6,15 +6,17 @@ sidebar:
 ---
 
 `TurboHandler` wires the Turbo Drive / Frame / Stream lifecycle to a single pair of `onMount` / `onUnmount`
-callbacks, so your per-container listeners (tooltips, selects, date pickers…) initialize and clean up correctly across
+callbacks, so your per-container listeners (tooltips, selects, date pickers) initialize and clean up correctly across
 every Turbo navigation, including Stream and Mercure mutations, which fire no render event of their own.
 
-```ts
+```js
+// assets/app.js
 import { TurboHandler } from '@silarhi/turbo'
+import { mountWidgets, unmountWidgets } from './widgets.js'
 
 const handler = new TurboHandler({
-    onMount: (container) => app.mount(container),
-    onUnmount: (container) => app.unmount(container),
+    onMount: (container) => mountWidgets(container),
+    onUnmount: (container) => unmountWidgets(container),
 })
 
 handler.start() // attach listeners (idempotent)
@@ -37,22 +39,35 @@ _what_.
 
 ### Cleanup and signal
 
+:::note[Added in 0.12]
+The cleanup, the signal, and `onUnmount` being optional.
+:::
+
 `onMount` can return a function that tears down what it mounted, and gets a `signal` as its second argument. Both
 end when the handler unmounts that container, before it calls `onUnmount`, which becomes optional:
 
-```ts
+```js
+// assets/app.js
+import { TurboHandler } from '@silarhi/turbo'
+import TomSelect from 'tom-select'
+
 new TurboHandler({
     onMount: (container, { signal }) => {
         const selects = [...container.querySelectorAll('select[data-tom-select]')].map(
             (select) => new TomSelect(select)
         )
-        container.addEventListener('click', onClick, { signal })
-        fetch('/notifications', { signal }).then(render)
+        container.addEventListener('click', closeDropdowns, { signal })
 
         return () => selects.forEach((select) => select.destroy())
     },
 }).start()
+
+function closeDropdowns(event) {
+    // ...
+}
 ```
+
+Pass the signal to `fetch()` too: a request still running when the container goes is aborted.
 
 - The signal is aborted, and the cleanup called, when the handler unmounts the container itself or an element around
   it. Each `onMount` call gets its own.
@@ -66,6 +81,11 @@ new TurboHandler({
   `turbo:load`.
 
 ## When the callbacks run
+
+:::note[Changed in 0.10]
+The callbacks run at the swap itself, before `turbo:render`, `turbo:frame-render` and `turbo:frame-load`. Before 0.10,
+they ran on `turbo:load` and `turbo:frame-load`.
+:::
 
 | What Turbo does                                                                                                     | Call                                                                                                                       |
 | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -87,6 +107,11 @@ events come in: a frame or a stream that renders before the first `turbo:load` (
 the page itself) is unmounted before the body is mounted, and a `turbo:load` never mounts a page a render mounted.
 
 ## Permanent elements
+
+:::note[Changed in 0.10]
+The widgets of a permanent element stay mounted. Before 0.10, the handler unmounted and mounted them with the rest of
+the page.
+:::
 
 Turbo moves an element with `data-turbo-permanent` (and an `id`) to the new content when that content has one with the
 same `id`: on a Drive visit, Back and a preview from the cache, a frame navigation, a morph refresh and a stream. The
@@ -140,12 +165,16 @@ handler started after that event never mounts the first page.
 `getContainer` returns the element a full Drive render mounts on and unmounts from, and the root
 [Stream mutations](/javascript/stream-mutations/) are observed under. It receives the `document`:
 
-```ts
+```js
+// assets/app.js
+import { TurboHandler } from '@silarhi/turbo'
+import { mountWidgets, unmountWidgets } from './widgets.js'
+
 new TurboHandler({
-    onMount: (container) => app.mount(container),
-    onUnmount: (container) => app.unmount(container),
+    onMount: (container) => mountWidgets(container),
+    onUnmount: (container) => unmountWidgets(container),
     getContainer: (document) => document.getElementById('app') ?? document.body,
-})
+}).start()
 ```
 
 ## Following redirects
@@ -155,21 +184,24 @@ When a response carries a `Turbo-Location` header, the handler cancels Turbo's h
 when imported. Without that global, it falls back to a full page load (`window.location.assign(url)`) and logs a
 warning, so the redirect is never lost. Pass your own function to log the redirect, or to visit with options:
 
-```ts
+```js
+// assets/app.js
 import * as Turbo from '@hotwired/turbo'
+import { TurboHandler } from '@silarhi/turbo'
+import { mountWidgets, unmountWidgets } from './widgets.js'
 
 new TurboHandler({
-    onMount: (container) => app.mount(container),
-    onUnmount: (container) => app.unmount(container),
+    onMount: (container) => mountWidgets(container),
+    onUnmount: (container) => unmountWidgets(container),
     onRedirect: (url) => Turbo.visit(url, { action: 'replace' }),
-})
+}).start()
 ```
 
 The header comes from the PHP [`TurboFrameListener`](/php/frame-redirects/), or from any backend that sends it.
 
 ## Options
 
-Every option is described in the [options reference](/reference/turbo-handler/). Three of them change how renders are
+Every option is described in the [options reference](/reference/turbo-handler/). Four of them change how renders are
 handled:
 
 - [`streamMutations`](/javascript/stream-mutations/), on by default: per-node lifecycle for Turbo Streams.

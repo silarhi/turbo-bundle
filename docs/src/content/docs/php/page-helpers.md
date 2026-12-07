@@ -8,6 +8,10 @@ sidebar:
 Turbo reads a few `<meta>` tags of the page's `<head>` to decide how it refreshes, caches and visits it. Four Twig
 functions render them, so a template doesn't have to spell their names and values:
 
+:::note[Added in 0.12]
+The four functions.
+:::
+
 ```twig
 {# templates/base.html.twig #}
 <head>

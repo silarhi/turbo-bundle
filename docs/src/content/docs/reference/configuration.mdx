@@ -1,0 +1,53 @@
+---
+title: Configuration
+description: Every option of the silarhi_turbo configuration, with its default value, and the services the bundle registers.
+sidebar:
+    order: 1
+---
+
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+The configuration applies when `SilarhiTurboBundle` is registered. Every option is optional (default values shown):
+
+```yaml
+# config/packages/silarhi_turbo.yaml
+silarhi_turbo:
+    base_template: 'base-frame.html.twig' # template the turbo_frame filter falls back to
+    follow_delete_redirects: true # convert DELETE-request redirects to a Turbo-Location visit
+```
+
+| Option                    | Type    | Default                  | Effect                                                                                                                                                                                                                                                                                                                     |
+| ------------------------- | ------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `base_template`           | string  | `'base-frame.html.twig'` | Template the [`turbo_frame` filter](/php/turbo-frame-filter/) returns inside a matching frame, when neither a base template argument nor a `-frame` sibling applies. Cannot be empty.                                                                                                                                      |
+| `follow_delete_redirects` | boolean | `true`                   | Convert a redirect answered to a Turbo `DELETE` request into a `Turbo-Location` visit ([`DELETE` redirects](/php/frame-redirects/#delete-redirects)). Turned off, the redirect gets a [`303`](/php/frame-redirects/#303-see-other-for-the-other-redirects). Frames with `data-turbo-follow-redirect` keep their redirects. |
+
+Unknown keys are rejected.
+
+## Registered services
+
+| Service ID (class)                                            | Tag                       | Registered                                                                                 |
+| ------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------ |
+| `Silarhi\TurboBundle\TurboManager`                            |                           | always                                                                                     |
+| `Silarhi\TurboBundle\EventListener\TurboFrameListener`        | `kernel.event_subscriber` | always                                                                                     |
+| `Silarhi\TurboBundle\TurboStreamBuilder`                      |                           | <Since version="0.12" /> always                                                            |
+| `Silarhi\TurboBundle\TurboStreamCollector`                    |                           | <Since version="0.12" /> always                                                            |
+| `Silarhi\TurboBundle\EventListener\TurboStreamListener`       | `kernel.event_subscriber` | <Since version="0.12" /> always                                                            |
+| `Silarhi\TurboBundle\EventListener\TurboFrameMissingListener` | `kernel.event_subscriber` | <Since version="0.12" /> when `kernel.debug` is on, with the `logger` service if it exists |
+| `Silarhi\TurboBundle\Twig\TurboExtension`                     | `twig.extension`          | when `twig/twig` is installed                                                              |
+| `Silarhi\TurboBundle\TurboStreamRenderer`                     |                           | <Since version="0.12" /> when `twig/twig` is installed                                     |
+
+Each service ID is its class name, so autowiring injects it by its class: there is no other alias. The services are
+private: inject `TurboManager` or `TurboStreamCollector` in your own code to read the Turbo headers of the current
+request or add streams ([PHP API](/reference/php-api/#turbomanager)).
+
+The three listeners subscribe to `kernel.response`, with the default priority. The bundle defines no interface or tag
+to extend it, and dispatches no event of its own: its classes are final.
+
+## Twig namespace
+
+<Since version="0.12" />
+
+When TwigBundle is registered, the bundle adds its `templates/` directory to the `@Turbo` Twig namespace. It holds the
+`components/Stream.html.twig` anonymous component, `<twig:Turbo:Stream>`
+([optional Twig component](/php/turbo-streams/#optional-twig-component)), which TwigComponent finds when
+`symfony/ux-twig-component` is installed.

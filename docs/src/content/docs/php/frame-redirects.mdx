@@ -46,6 +46,10 @@ answers a non-`GET` Turbo request. Any other response passes through unchanged.
 
 ## `303 See Other` for the other redirects
 
+:::note[Added in 0.10]
+Before 0.10, these redirects were left as they were.
+:::
+
 `redirectToRoute()` answers a `302 Found`. The browser follows a `301` or a `302` answered to a `PATCH`, `PUT` or
 `DELETE` fetch with the same method, on the redirect target: Turbo sends these methods for a
 `data-turbo-method="patch"` link, or a `<form method="patch">`. The target then gets a `PATCH`, and usually answers
@@ -96,6 +100,7 @@ Something in the browser must follow the `Turbo-Location` header: on its own, Tu
 frame does not change. If you don't use `TurboHandler`, add the equivalent listener:
 
 ```js
+// assets/app.js
 import * as Turbo from '@hotwired/turbo'
 
 document.addEventListener('turbo:before-fetch-response', (event) => {

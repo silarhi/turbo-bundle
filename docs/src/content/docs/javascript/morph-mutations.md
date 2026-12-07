@@ -20,12 +20,16 @@ listeners even on the nodes the morph preserved.
 Set `morphMutations: true` to instead skip that coarse re-init on morph renders and refresh only the elements the
 morph changed, leaving preserved widgets (an open select, a focused field) untouched:
 
-```ts
+```js
+// assets/app.js
+import { TurboHandler } from '@silarhi/turbo'
+import { mountWidgets, unmountWidgets } from './widgets.js'
+
 new TurboHandler({
-    onMount: (container) => app.mount(container),
-    onUnmount: (container) => app.unmount(container),
+    onMount: (container) => mountWidgets(container),
+    onUnmount: (container) => unmountWidgets(container),
     morphMutations: true,
-})
+}).start()
 ```
 
 With the option on:

@@ -9,22 +9,38 @@ Turbo asks for a Turbo Stream answer on its form submissions (a `data-turbo-meth
 `data-turbo-stream` links, by adding `text/vnd.turbo-stream.html` to the `Accept` header. A browser without JavaScript
 never does, so the same action keeps a redirect for it.
 
+:::note[Added in 0.12]
+`acceptsTurboStream()`, `TurboStreamRenderer`, `TurboStreamCollector`, and the `turbo_stream` filter, function and
+component.
+:::
+
 ## Deciding: `acceptsTurboStream()`
 
 `TurboManager::acceptsTurboStream()` reads that `Accept` header:
 
 ```php
+// src/Controller/ProjectController.php
+namespace App\Controller;
+
+use App\Entity\Project;
 use Silarhi\TurboBundle\TurboManager;
 use Silarhi\TurboBundle\TurboStreamRenderer;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
 
-public function delete(Project $item, TurboManager $turbo, TurboStreamRenderer $streams): Response
+final class ProjectController extends AbstractController
 {
-    // …
-    if ($turbo->acceptsTurboStream()) {
-        return $streams->render('project/delete.stream.html.twig', ['item' => $item]);
-    }
+    #[Route('/projects/{id}', name: 'project_delete', methods: ['DELETE'])]
+    public function delete(Project $project, TurboManager $turbo, TurboStreamRenderer $streams): Response
+    {
+        // ...
+        if ($turbo->acceptsTurboStream()) {
+            return $streams->render('project/delete.stream.html.twig', ['project' => $project]);
+        }
 
-    return $this->redirectToRoute('projects_index');
+        return $this->redirectToRoute('project_index');
+    }
 }
 ```
 
@@ -35,11 +51,45 @@ A Drive form outside any frame asks for a stream too. When the answer must leave
 back to the list), decide on the frame instead: a stream for the form of a modal frame, the redirect otherwise.
 
 ```php
-if ('modal' === $turbo->getTurboFrameId()) {
-    return $streams->render('project/edit.html.twig', ['item' => $item], 'success_stream');
-}
+// src/Controller/ProjectController.php
+namespace App\Controller;
 
-return $this->redirectToRoute('projects_index');
+use App\Entity\Project;
+use App\Form\ProjectType;
+use Doctrine\ORM\EntityManagerInterface;
+use Silarhi\TurboBundle\TurboManager;
+use Silarhi\TurboBundle\TurboStreamRenderer;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class ProjectController extends AbstractController
+{
+    #[Route('/projects/{id}/edit', name: 'project_edit')]
+    public function edit(
+        Project $project,
+        Request $request,
+        EntityManagerInterface $entityManager,
+        TurboManager $turbo,
+        TurboStreamRenderer $streams,
+    ): Response {
+        $form = $this->createForm(ProjectType::class, $project);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+
+            if ('modal' === $turbo->getTurboFrameId()) {
+                return $streams->render('project/edit.html.twig', ['project' => $project], 'success_stream');
+            }
+
+            return $this->redirectToRoute('project_index');
+        }
+
+        return $this->render('project/edit.html.twig', ['project' => $project, 'form' => $form]);
+    }
+}
 ```
 
 ## Rendering: `TurboStreamRenderer`
@@ -48,7 +98,7 @@ return $this->redirectToRoute('projects_index');
 type. The streams of an action can live in a block of its form template:
 
 ```twig
-{# project/edit.html.twig #}
+{# templates/project/edit.html.twig #}
 {% extends 'layouts/modal.html.twig'|turbo_frame('modal') %}
 
 {% block body %}
@@ -56,8 +106,8 @@ type. The streams of an action can live in a block of its form template:
 {% endblock %}
 
 {% block success_stream %}
-    {% apply turbo_stream('replace', 'project_' ~ item.id) %}
-        {% include 'project/_row.html.twig' with({'item': item}) %}
+    {% apply turbo_stream('replace', 'project_' ~ project.id) %}
+        {% include 'project/_row.html.twig' with {project: project} %}
     {% endapply %}
     {{ ''|turbo_stream('modalClose', 'app-modal') }}
 {% endblock %}
@@ -83,6 +133,11 @@ request, whatever renders it (`TurboStreamRenderer`, the `TurboStreamResponse` o
 build):
 
 ```php
+// src/Cart/CartManager.php
+namespace App\Cart;
+
+use App\Entity\Cart;
+use App\Entity\Product;
 use Silarhi\TurboBundle\TurboStreamCollector;
 
 final class CartManager
@@ -94,7 +149,7 @@ final class CartManager
 
     public function add(Cart $cart, Product $product): void
     {
-        // …
+        // ...
         $this->turboStreams->update('cart-count', (string) $cart->count());
     }
 }
@@ -104,10 +159,29 @@ The controller answers its own streams, and those of the cart come with them. A 
 collected streams alone:
 
 ```php
-return $turboStreams
-    ->remove('cart_item_' . $item->getId())
-    ->update('cart-total', $this->renderView('cart/_total.html.twig', ['cart' => $cart]))
-    ->createResponse();
+// src/Controller/CartController.php
+namespace App\Controller;
+
+use App\Entity\CartItem;
+use Silarhi\TurboBundle\TurboStreamCollector;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class CartController extends AbstractController
+{
+    #[Route('/cart/items/{id}', name: 'cart_item_remove', methods: ['DELETE'])]
+    public function removeItem(CartItem $item, TurboStreamCollector $turboStreams): Response
+    {
+        $cart = $item->getCart();
+        // ...
+
+        return $turboStreams
+            ->remove('cart_item_' . $item->getId())
+            ->update('cart-total', $this->renderView('cart/_total.html.twig', ['cart' => $cart]))
+            ->createResponse();
+    }
+}
 ```
 
 | Method                                                              | Adds                                                           |
@@ -135,6 +209,7 @@ The `turbo_stream` filter wraps its content in a `<turbo-stream>` of any action,
 `StreamActions` included:
 
 ```twig
+{# templates/project/_saved.stream.html.twig #}
 {% apply turbo_stream('append', 'flash-alerts') %}
     <div class="alert alert-success">{{ 'label.project_saved'|trans }}</div>
 {% endapply %}
@@ -150,7 +225,7 @@ content|turbo_stream(action, target = null, targets = null, attributes = {})
 
 - `target` is an element id, `targets` a CSS selector: pass one of them, not both.
 - Named arguments use `=`, for example `targets = '.notification'`: Twig only accepts `:` from 3.12.
-- `attributes` adds attributes to the stream (`method`, `request-id`, `data-*`…). `true` renders the name alone,
+- `attributes` adds attributes to the stream, such as `method`, `request-id` or `data-*`. `true` renders the name alone,
   `false` and `null` leave it out; `action`, `target` and `targets` come from the arguments.
 - An empty content gets no `<template>`, as `remove`, `refresh` and actions without content expect.
 - The content of an `{% apply %}` block is already escaped. A plain string is escaped like any Twig output.
@@ -160,6 +235,7 @@ content|turbo_stream(action, target = null, targets = null, attributes = {})
 The function is convenient for actions without content, and also accepts content as its third argument:
 
 ```twig
+{# templates/project/delete.stream.html.twig #}
 {{ turbo_stream('remove', 'project_1') }}
 {{ turbo_stream('remove', targets = '.notification') }}
 {{ turbo_stream('append', 'notes', message) }}
@@ -185,11 +261,12 @@ If you use [Symfony UX Twig Component](https://symfony.com/bundles/ux-twig-compo
 including 3.x, the bundle also provides `<twig:Turbo:Stream>`. Install and enable the Twig Component
 bundle and register `SilarhiTurboBundle`; the component is discovered automatically. This dependency is optional:
 
-```shell
+```bash
 composer require symfony/ux-twig-component
 ```
 
 ```twig
+{# templates/project/edit.stream.html.twig #}
 <twig:Turbo:Stream action="replace" target="project_1">
     <p>{{ project.name }}</p>
 </twig:Turbo:Stream>
@@ -204,7 +281,10 @@ The component accepts `action`, `target` and `targets` as props. Other attribute
 It uses the same renderer and target validation as the function and filter. Twig Component has its own Twig
 version requirements; installing it does not change the minimum supported by the standalone helpers.
 
+The `modalClose` action of these examples is a custom one, registered in JavaScript:
+
 ```js
+// assets/app.js
 import { StreamActions } from '@hotwired/turbo'
 
 StreamActions.modalClose = function modalClose() {
