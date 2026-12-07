@@ -9,12 +9,16 @@ When a frame request gets a response that has no matching `<turbo-frame>` (typic
 to a login page), Turbo fires `turbo:frame-missing`, writes "Content missing" into the frame and throws. Set
 `visitOnFrameMissing: true` to cancel that and render the response as a full page instead:
 
-```ts
+```js
+// assets/app.js
+import { TurboHandler } from '@silarhi/turbo'
+import { mountWidgets, unmountWidgets } from './widgets.js'
+
 new TurboHandler({
-    onMount: (container) => app.mount(container),
-    onUnmount: (container) => app.unmount(container),
+    onMount: (container) => mountWidgets(container),
+    onUnmount: (container) => unmountWidgets(container),
     visitOnFrameMissing: true,
-})
+}).start()
 ```
 
 The response already received is rendered: there is no second request. The option is off by default (stock Turbo
@@ -23,6 +27,7 @@ behavior) and requires Turbo 7.2+, where `turbo:frame-missing` was introduced.
 It does the same as:
 
 ```js
+// assets/app.js
 document.addEventListener('turbo:frame-missing', (event) => {
     event.preventDefault()
     event.detail.visit(event.detail.response)

@@ -5,10 +5,20 @@ sidebar:
     order: 6
 ---
 
+import Since from '@silarhi/docs-kit/components/Since.astro'
+
+:::note[Added in 0.10]
+`TurboAssertionsTrait`. `assertNoTurboStream()`, `assertTurboStreamCount()`, `assertTurboStreamContains()` and
+`assertTurboFrame()` were added in 0.12.
+:::
+
 `Silarhi\TurboBundle\Test\TurboAssertionsTrait` gives your PHPUnit tests the headers Turbo sends and assertions on the
 responses it gets. Use it in a `WebTestCase`:
 
 ```php
+// tests/Controller/ProjectControllerTest.php
+namespace App\Tests\Controller;
+
 use Silarhi\TurboBundle\Test\TurboAssertionsTrait;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -57,23 +67,40 @@ server: self::getTurboFrameHeaders('modal') + self::getTurboStreamHeaders()
 
 ## Assertions
 
-| Assertion                                                           | Passes when                                                                                                                        |
-| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `assertTurboStreamResponse($response)`                              | the `Content-Type` is `text/vnd.turbo-stream.html`                                                                                 |
-| `assertTurboStream($response, $action, $target = null)`             | the response has a `<turbo-stream>` with this `action`, and this `target` or `targets` when given                                  |
-| `assertNoTurboStream($response, $action = null, $target = null)`    | the response has no `<turbo-stream>`, or none with this `action` (and this `target` or `targets` when given)                       |
-| `assertTurboStreamCount($response, $expectedCount)`                 | the response has this number of `<turbo-stream>` elements                                                                          |
-| `assertTurboStreamContains($response, $action, $target, $expected)` | a matching `<turbo-stream>` has `$expected` in the HTML or the text of its `<template>` (`$target` may be `null`)                  |
-| `assertTurboFrame($response, $frameId)`                             | the response has a `<turbo-frame>` of this id: without it, Turbo shows "Content missing" in the frame                              |
-| `assertTurboLocation($response, $expectedUrl)`                      | the response is the `204` with a `Turbo-Location` that [`TurboFrameListener`](/php/frame-redirects/) answers instead of a redirect |
+| Assertion                                                           | Passes when                                                                                                                                |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `assertTurboStreamResponse($response)`                              | the `Content-Type` is `text/vnd.turbo-stream.html`                                                                                         |
+| `assertTurboStream($response, $action, $target = null)`             | the response has a `<turbo-stream>` with this `action`, and this `target` or `targets` when given                                          |
+| `assertNoTurboStream($response, $action = null, $target = null)`    | <Since version="0.12" /> the response has no `<turbo-stream>`, or none with this `action` (and this `target` or `targets` when given)      |
+| `assertTurboStreamCount($response, $expectedCount)`                 | <Since version="0.12" /> the response has this number of `<turbo-stream>` elements                                                         |
+| `assertTurboStreamContains($response, $action, $target, $expected)` | <Since version="0.12" /> a matching `<turbo-stream>` has `$expected` in the HTML or the text of its `<template>` (`$target` may be `null`) |
+| `assertTurboFrame($response, $frameId)`                             | <Since version="0.12" /> the response has a `<turbo-frame>` of this id: without it, Turbo shows "Content missing" in the frame             |
+| `assertTurboLocation($response, $expectedUrl)`                      | the response is the `204` with a `Turbo-Location` that [`TurboFrameListener`](/php/frame-redirects/) answers instead of a redirect         |
 
 ```php
-$client->request('GET', '/projects/1/edit', server: self::getTurboFrameHeaders('modal'));
-self::assertTurboFrame($client->getResponse(), 'modal');
+// tests/Controller/ProjectControllerTest.php
+namespace App\Tests\Controller;
 
-$client->submitForm('Save', ['project[name]' => 'Renamed'], serverParameters: self::getTurboFrameHeaders('modal') + self::getTurboStreamHeaders());
-self::assertTurboStreamContains($client->getResponse(), 'replace', 'project_1', 'Renamed');
-self::assertNoTurboStream($client->getResponse(), 'append', 'flash-messages');
+use Silarhi\TurboBundle\Test\TurboAssertionsTrait;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class ProjectControllerTest extends WebTestCase
+{
+    use TurboAssertionsTrait;
+
+    public function testEditInTheModalReplacesTheRow(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/projects/1/edit', server: self::getTurboFrameHeaders('modal'));
+        self::assertTurboFrame($client->getResponse(), 'modal');
+
+        $client->submitForm('Save', ['project[name]' => 'Renamed'], serverParameters: self::getTurboFrameHeaders('modal') + self::getTurboStreamHeaders());
+        self::assertTurboStreamContains($client->getResponse(), 'replace', 'project_1', 'Renamed');
+        self::assertNoTurboStream($client->getResponse(), 'append', 'flash-messages');
+    }
+
+    // ...
+}
 ```
 
 The stream assertions read the streams whatever the content type, as a frame response can carry

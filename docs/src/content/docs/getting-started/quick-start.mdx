@@ -14,21 +14,22 @@ This page wires both halves in a Symfony application with the bundle registered 
 In your JavaScript entry point, give `TurboHandler` the functions that set up and tear down your widgets (tooltips,
 selects, date pickers…) inside a container:
 
-```ts
-// assets/app.js (assets/app.ts with TypeScript)
+```js
+// assets/app.js
 import '@hotwired/turbo'
 import { TurboHandler } from '@silarhi/turbo'
+import { mountWidgets, unmountWidgets } from './widgets.js'
 
 const handler = new TurboHandler({
-    onMount: (container) => app.mount(container),
-    onUnmount: (container) => app.unmount(container),
+    onMount: (container) => mountWidgets(container),
+    onUnmount: (container) => unmountWidgets(container),
 })
 
 handler.start() // attach listeners (idempotent)
 // handler.stop() // detach them all and reset
 ```
 
-`app.mount()` and `app.unmount()` stand for your own code. `TurboHandler` decides _when_ and _on which element_ they
+`mountWidgets()` and `unmountWidgets()` stand for your own code, in `assets/widgets.js`. `TurboHandler` decides _when_ and _on which element_ they
 run: the `<body>` on the first page load and after each Drive render, a frame after it loads, the nodes a Turbo Stream
 inserted or removed. Details: [TurboHandler](/javascript/turbo-handler/).
 
@@ -38,21 +39,43 @@ Without the bundle, a form inside a `<turbo-frame>` that redirects after a succe
 redirect target _inside the frame_. With the bundle and the handler, the redirect becomes a full page visit:
 
 ```twig
+{# templates/project/edit.html.twig #}
+{# ... #}
 <turbo-frame id="project-edit">
     {{ form(form) }}
 </turbo-frame>
 ```
 
 ```php
-#[Route('/projects/{id}/edit', name: 'project_edit')]
-public function edit(Project $project, Request $request): Response
+// src/Controller/ProjectController.php
+namespace App\Controller;
+
+use App\Entity\Project;
+use App\Form\ProjectType;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class ProjectController extends AbstractController
 {
-    // ... handle the form
-    if ($form->isSubmitted() && $form->isValid()) {
-        return $this->redirectToRoute('project_show', ['id' => $project->getId()]);
+    #[Route('/projects/{id}/edit', name: 'project_edit')]
+    public function edit(Project $project, Request $request, EntityManagerInterface $entityManager): Response
+    {
+        $form = $this->createForm(ProjectType::class, $project);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            $entityManager->flush();
+
+            return $this->redirectToRoute('project_show', ['id' => $project->getId()]);
+        }
+
+        return $this->render('project/edit.html.twig', ['form' => $form]);
     }
 
-    return $this->render('project/edit.html.twig', ['form' => $form]);
+    // ...
 }
 ```
 

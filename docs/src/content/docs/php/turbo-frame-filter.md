@@ -10,11 +10,15 @@ picks the template to extend: the full one on a normal request, a lean one when 
 Frame, without branching in every action:
 
 ```twig
-{# convention: use project/show-frame.html.twig if it exists, #}
-{# otherwise fall back to the configured base_template          #}
+{# templates/project/details.html.twig #}
+{# use project/show-frame.html.twig if it exists, otherwise the configured base_template #}
 {% extends 'project/show.html.twig'|turbo_frame('project-details') %}
+```
 
-{# or pass an explicit base template (skips the -frame lookup) #}
+Or pass an explicit base template, which skips the `-frame` lookup:
+
+```twig
+{# templates/project/details.html.twig #}
 {% extends 'project/show.html.twig'|turbo_frame('project-details', 'layout/_frame.html.twig') %}
 ```
 
@@ -108,10 +112,17 @@ JavaScript):
 the content of the frame that requested it instead of triggering Turbo's "Content missing":
 
 ```twig
-<turbo-frame id="{{ turbo_frame_id() }}">…</turbo-frame>
+{# templates/security/access_denied.html.twig #}
+<turbo-frame id="{{ turbo_frame_id() }}">
+    {# ... #}
+</turbo-frame>
 ```
 
 ## Finding a missing frame
+
+:::note[Added in 0.12]
+`TurboFrameMissingListener`.
+:::
 
 When the answer to a frame request has no `<turbo-frame>` of that id, the browser shows "Content missing" in the frame,
 and its console says little more. With `kernel.debug` on, `SilarhiTurboBundle` registers

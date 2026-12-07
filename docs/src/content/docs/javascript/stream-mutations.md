@@ -50,12 +50,16 @@ other nodes of the same stream render are still processed.
 
 ## Turning it off
 
-```ts
+```js
+// assets/app.js
+import { TurboHandler } from '@silarhi/turbo'
+import { mountWidgets, unmountWidgets } from './widgets.js'
+
 new TurboHandler({
-    onMount: (container) => app.mount(container),
-    onUnmount: (container) => app.unmount(container),
+    onMount: (container) => mountWidgets(container),
+    onUnmount: (container) => unmountWidgets(container),
     streamMutations: false,
-})
+}).start()
 ```
 
 The handler then does not listen to `turbo:before-stream-render` at all: stream renders keep the stock Turbo

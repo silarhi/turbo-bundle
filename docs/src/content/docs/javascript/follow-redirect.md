@@ -11,9 +11,10 @@ paginated list, a wizard whose steps redirect to each other.
 
 Add `data-turbo-follow-redirect` to that `<turbo-frame>`:
 
-```html
+```twig
+{# templates/wizard/show.html.twig #}
 <turbo-frame id="wizard" data-turbo-follow-redirect>
-    <!-- … -->
+    {# ... #}
 </turbo-frame>
 ```
 
