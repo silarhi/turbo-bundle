@@ -2,7 +2,7 @@
     "name": "silarhi/turbo-bundle",
     "description": "Framework-agnostic Hotwire Turbo frame-redirect following and turbo_frame Twig filter for Symfony, the PHP companion to @silarhi/turbo",
     "license": "MIT",
-    "type": "library",
+    "type": "symfony-bundle",
     "keywords": [
         "turbo",
         "hotwire",
@@ -48,7 +48,8 @@
         "symfony/framework-bundle": "^6.4 || ^7.0 || ^8.0",
         "symfony/twig-bundle": "^6.4 || ^7.0 || ^8.0",
         "symfony/ux-twig-component": "^2.20 || ^3.0",
-        "twig/twig": "^3.8"
+        "twig/twig": "^3.8",
+        "vincentlanglet/twig-cs-fixer": "^4.2.0"
     },
     "conflict": {
         "symfony/config": "<6.4",
@@ -88,7 +89,8 @@
         "sort-packages": true
     },
     "scripts": {
-        "bump:tools": "@composer bump ergebnis/composer-normalize friendsofphp/php-cs-fixer phpstan/* phpunit/phpunit rector/rector",
-        "test": "phpunit"
+        "bump:tools": "@composer bump ergebnis/composer-normalize friendsofphp/php-cs-fixer phpstan/* phpunit/phpunit rector/rector vincentlanglet/twig-cs-fixer",
+        "test": "phpunit",
+        "test:coverage": "phpunit"
     }
 }
