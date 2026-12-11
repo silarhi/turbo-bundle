@@ -20,3 +20,7 @@
 /assets/vitest.config.ts export-ignore
 /assets/pnpm-lock.yaml export-ignore
 /assets/dist/** linguist-generated
+/.husky export-ignore
+/pnpm-workspace.yaml export-ignore
+/.twig-cs-fixer.php export-ignore
+/CLAUDE.md export-ignore

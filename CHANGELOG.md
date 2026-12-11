@@ -5,6 +5,13 @@ All notable changes to `silarhi/turbo-bundle` (Composer) and `@silarhi/turbo` (n
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Both packages are released from the
 same git tag; since 0.2.1 the npm package version follows that tag.
 
+## [1.0.1] - Unreleased
+
+### Changed
+
+- The Composer package type is `symfony-bundle` (it was `library`): Symfony Flex now enables the bundle on install even
+  without the recipe.
+
 ## [1.0.0] - 2026-12-10
 
 ### Changed
@@ -319,6 +326,7 @@ First tagged release. (`@silarhi/turbo@0.1.0` was published to npm ahead of it, 
 - `turbo_frame` Twig filter (registered when Twig is installed) to extend a lean frame template when the request targets
   a matching Turbo Frame.
 
+[1.0.1]: https://github.com/silarhi/turbo-bundle/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/silarhi/turbo-bundle/compare/v0.12.0...v1.0.0
 [0.12.0]: https://github.com/silarhi/turbo-bundle/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/silarhi/turbo-bundle/compare/v0.10.0...v0.11.0
