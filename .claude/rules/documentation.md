@@ -18,7 +18,7 @@ headers, `TurboHandler` options).
    `<Since version="X.Y" />` badge.
 2. **`README.md`** (Packagist / GitHub) and **`assets/README.md`** (the npm page): landing pages; touch them only when
    the features or the quick start change.
-3. **`CLAUDE.md`**: Repository Structure, Architecture Notes.
+3. **`CLAUDE.md`**: Repository Structure and the notes that apply to the whole bundle; a topic's architecture note goes in its rule file (`.claude/rules/`, see the Topic Rules table).
 4. **`CHANGELOG.md`**: one file for both packages, [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every
    user-facing change gets an entry under the next version, `## [X.Y.Z] - Unreleased` (add to it when it exists, else
    open the next patch; rename it to the next minor for a feature, the next major for a BC break), never
