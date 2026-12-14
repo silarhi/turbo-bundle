@@ -228,10 +228,10 @@ headers, `TurboHandler` options).
    the features or the quick start change.
 3. **`CLAUDE.md`**: Repository Structure, Architecture Notes.
 4. **`CHANGELOG.md`**: one file for both packages, [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Every
-   user-facing change gets an entry under the next version, `## [X.Y.Z] - Unreleased` (add to it when it exists, as
-   `[1.0.1]` today; rename it to the next minor for a feature, `2.0.0` for a BC break), never `[Unreleased]`.
-   Prefix breaking changes with **BC break:** and say what users must change. Skip dependency bumps, CI and tooling
-   changes.
+   user-facing change gets an entry under the next version, `## [X.Y.Z] - Unreleased` (add to it when it exists, else
+   open the next patch; rename it to the next minor for a feature, the next major for a BC break), never
+   `[Unreleased]`. Prefix breaking changes with **BC break:** and say what users must change. Skip dependency bumps,
+   CI and tooling changes.
 
 ## Releases
 
