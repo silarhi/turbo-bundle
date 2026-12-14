@@ -23,4 +23,5 @@
 /.husky export-ignore
 /pnpm-workspace.yaml export-ignore
 /.twig-cs-fixer.php export-ignore
+/.claude export-ignore
 /CLAUDE.md export-ignore
