@@ -49,7 +49,7 @@
         "symfony/twig-bundle": "^6.4 || ^7.0 || ^8.0",
         "symfony/ux-twig-component": "^2.20 || ^3.0",
         "twig/twig": "^3.8",
-        "vincentlanglet/twig-cs-fixer": "^4.2.0"
+        "vincentlanglet/twig-cs-fixer": "^4.2.1"
     },
     "conflict": {
         "symfony/config": "<6.4",
